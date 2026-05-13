@@ -41,6 +41,7 @@ pthread_mutex_t inbox_mutex = PTHREAD_MUTEX_INITIALIZER;
 const char *departments[] = {"Admissions", "Academics", "IT", "Sports"};
 const int num_departments = 4;
 
+ /* Handle incoming TCP messages from server */ 
 void *tcp_receiver(void *arg) {
   char buffer[BUFFER_SIZE];
   while (running) {
