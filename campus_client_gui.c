@@ -90,6 +90,7 @@ static GtkWidget *broadcast_label;
 * ───────────────────────────────────────────────────────── */
 *  CSS SECTION – Defines the Glassy WhatsApp-Style Theme    */
 * ───────────────────────────────────────────────────────── */
+ /* CSS SECTION – Defines the Glassy WhatsApp-Style Theme */ 
 static const char *css_data =
     "* ── Global ────────────────────────────────────────── */\n"
     "* {\n"
