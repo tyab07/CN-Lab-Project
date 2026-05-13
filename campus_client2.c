@@ -137,6 +137,7 @@ void *udp_broadcast_receiver(void *arg) {
   return NULL;
 }
 
+ /* Interactive CLI navigation */ 
 void display_menu() {
   printf("\n════════════════════════════════\n");
   printf("      %s CAMPUS - MAIN MENU     \n", campus_name);
