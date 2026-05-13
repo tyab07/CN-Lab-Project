@@ -1,4 +1,4 @@
-/*
+*
  * ============================================================
  *  CAMPUS INTER-NETWORKING GUI CLIENT
  *  WhatsApp-Inspired Glassy Theme with GTK3
@@ -23,7 +23,7 @@
 #include <time.h>
 #include <unistd.h>
 
-/* ── Network Constants ─────────────────────────────────── */
+* ── Network Constants ─────────────────────────────────── */
 #define SERVER_IP "127.0.0.1"
 #define TCP_PORT 8080
 #define UDP_PORT 9090
@@ -31,7 +31,7 @@
 #define HEARTBEAT_INTERVAL 10
 #define MAX_MESSAGES 200
 
-/* ── Data Structures ───────────────────────────────────── */
+* ── Data Structures ───────────────────────────────────── */
 typedef struct {
   char from_campus[50];
   char from_dept[50];
@@ -39,10 +39,10 @@ typedef struct {
   char to_dept[50];
   char content[500];
   time_t timestamp;
-  int is_sent; /* 1 = we sent it, 0 = we received it */
+  int is_sent; * 1 = we sent it, 0 = we received it */
 } Message;
 
-/* ── Global State ──────────────────────────────────────── */
+* ── Global State ──────────────────────────────────────── */
 static int tcp_socket_fd = -1, udp_socket_fd = -1;
 static char campus_name[50] = {0};
 static char campus_password[50] = {0};
@@ -51,18 +51,18 @@ static int authenticated = 0;
 
 static Message messages[MAX_MESSAGES];
 static int msg_count = 0;
-/* Mutex to ensure thread-safe access to message history between network and GUI
+* Mutex to ensure thread-safe access to message history between network and GUI
  * threads */
 static pthread_mutex_t msg_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 static const char *departments[] = {"Admissions", "Academics", "IT", "Sports"};
 static const int num_departments = 4;
 
-/* ── GTK Widgets ───────────────────────────────────────── */
+* ── GTK Widgets ───────────────────────────────────────── */
 static GtkWidget *main_window;
 static GtkWidget *login_stack;
 
-/* Login page */
+* Login page */
 static GtkWidget *login_page;
 static GtkWidget *campus_combo;
 static GtkWidget *password_entry;
@@ -70,9 +70,9 @@ static GtkWidget *login_btn;
 static GtkWidget *login_status_label;
 static GtkWidget *login_spinner;
 
-/* Chat page */
+* Chat page */
 static GtkWidget *chat_page;
-static GtkWidget *chat_box; /* VBox inside scrolled window */
+static GtkWidget *chat_box; * VBox inside scrolled window */
 static GtkWidget *chat_scroll;
 static GtkWidget *msg_entry;
 static GtkWidget *send_btn;
@@ -84,14 +84,14 @@ static GtkWidget *status_label;
 static GtkWidget *sidebar_online_box;
 static GtkWidget *broadcast_label;
 
-/* ───────────────────────────────────────────────────────── */
-/*                   CSS – GLASSY WHATSAPP THEME            */
-/* ───────────────────────────────────────────────────────── */
-/* ───────────────────────────────────────────────────────── */
-/*  CSS SECTION – Defines the Glassy WhatsApp-Style Theme    */
-/* ───────────────────────────────────────────────────────── */
+* ───────────────────────────────────────────────────────── */
+*                   CSS – GLASSY WHATSAPP THEME            */
+* ───────────────────────────────────────────────────────── */
+* ───────────────────────────────────────────────────────── */
+*  CSS SECTION – Defines the Glassy WhatsApp-Style Theme    */
+* ───────────────────────────────────────────────────────── */
 static const char *css_data =
-    "/* ── Global ────────────────────────────────────────── */\n"
+    "* ── Global ────────────────────────────────────────── */\n"
     "* {\n"
     "  font-family: 'Segoe UI', 'Roboto', 'Ubuntu', sans-serif;\n"
     "}\n"
@@ -101,7 +101,7 @@ static const char *css_data =
     "100%);\n"
     "}\n"
     "\n"
-    "/* ── Login Page ────────────────────────────────────── */\n"
+    "* ── Login Page ────────────────────────────────────── */\n"
     "#login-page {\n"
     "  background: transparent;\n"
     "}\n"
@@ -135,7 +135,7 @@ static const char *css_data =
     "  margin-top: 4px;\n"
     "}\n"
     "\n"
-    "/* ── Input Fields ──────────────────────────────────── */\n"
+    "* ── Input Fields ──────────────────────────────────── */\n"
     "entry, combobox button {\n"
     "  background: alpha(#0b1a1f, 0.7);\n"
     "  border: 1px solid alpha(#25D366, 0.2);\n"
@@ -158,7 +158,7 @@ static const char *css_data =
     "  color: white;\n"
     "}\n"
     "\n"
-    "/* ── Buttons ────────────────────────────────────────── */\n"
+    "* ── Buttons ────────────────────────────────────────── */\n"
     "#login-btn {\n"
     "  background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);\n"
     "  border-radius: 14px;\n"
@@ -197,7 +197,7 @@ static const char *css_data =
     "  box-shadow: 0 5px 20px alpha(#25D366, 0.5);\n"
     "}\n"
     "\n"
-    "/* ── Chat Area ──────────────────────────────────────── */\n"
+    "* ── Chat Area ──────────────────────────────────────── */\n"
     "#chat-header {\n"
     "  background: alpha(#1a2e35, 0.75);\n"
     "  border-bottom: 1px solid alpha(#25D366, 0.12);\n"
@@ -230,7 +230,7 @@ static const char *css_data =
     "  padding: 16px;\n"
     "}\n"
     "\n"
-    "/* ── Message Bubbles ──────────────────────────────── */\n"
+    "* ── Message Bubbles ──────────────────────────────── */\n"
     "#msg-sent {\n"
     "  background: linear-gradient(135deg, alpha(#005c4b, 0.85) 0%, "
     "alpha(#00443a, 0.85) 100%);\n"
@@ -273,7 +273,7 @@ static const char *css_data =
     "  font-size: 14px;\n"
     "}\n"
     "\n"
-    "/* ── Sidebar ────────────────────────────────────────── */\n"
+    "* ── Sidebar ────────────────────────────────────────── */\n"
     "#sidebar {\n"
     "  background: alpha(#111b21, 0.8);\n"
     "  border-right: 1px solid alpha(#25D366, 0.1);\n"
@@ -319,7 +319,7 @@ static const char *css_data =
     "  font-size: 10px;\n"
     "}\n"
     "\n"
-    "/* ── Compose Bar ────────────────────────────────────── */\n"
+    "* ── Compose Bar ────────────────────────────────────── */\n"
     "#compose-bar {\n"
     "  background: alpha(#1a2e35, 0.75);\n"
     "  border-top: 1px solid alpha(#25D366, 0.1);\n"
@@ -358,7 +358,7 @@ static const char *css_data =
     "  box-shadow: 0 0 0 2px alpha(#25D366, 0.1);\n"
     "}\n"
     "\n"
-    "/* ── Broadcast Banner ──────────────────────────────── */\n"
+    "* ── Broadcast Banner ──────────────────────────────── */\n"
     "#broadcast-banner {\n"
     "  background: linear-gradient(90deg, alpha(#128C7E, 0.3) 0%, "
     "alpha(#25D366, 0.15) 100%);\n"
@@ -373,7 +373,7 @@ static const char *css_data =
     "  font-size: 12px;\n"
     "}\n"
     "\n"
-    "/* ── Scrollbar Styling ─────────────────────────────── */\n"
+    "* ── Scrollbar Styling ─────────────────────────────── */\n"
     "scrollbar {\n"
     "  background: transparent;\n"
     "}\n"
@@ -389,13 +389,13 @@ static const char *css_data =
     "  background: alpha(#25D366, 0.45);\n"
     "}\n"
     "\n"
-    "/* ── Separator ──────────────────────────────────────── */\n"
+    "* ── Separator ──────────────────────────────────────── */\n"
     "#sep-line {\n"
     "  background: alpha(#25D366, 0.08);\n"
     "  min-height: 1px;\n"
     "}\n"
     "\n"
-    "/* ── Logo icon circle ─────────────────────────────── */\n"
+    "* ── Logo icon circle ─────────────────────────────── */\n"
     "#logo-circle {\n"
     "  background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);\n"
     "  border-radius: 50px;\n"
@@ -419,15 +419,15 @@ static const char *css_data =
     "  margin-top: 10px;\n"
     "}\n"
     "\n"
-    "/* ── Welcome overlay ──────────────────────────────── */\n"
+    "* ── Welcome overlay ──────────────────────────────── */\n"
     "#welcome-msg {\n"
     "  color: alpha(#8696a0, 0.5);\n"
     "  font-size: 14px;\n"
     "}\n";
 
-/* ─────────────────────────────────────────────────────── */
-/*                    HELPER: SCROLL TO BOTTOM             */
-/* ─────────────────────────────────────────────────────── */
+* ─────────────────────────────────────────────────────── */
+*                    HELPER: SCROLL TO BOTTOM             */
+* ─────────────────────────────────────────────────────── */
 static gboolean scroll_to_bottom(gpointer data) {
   GtkAdjustment *adj =
       gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(chat_scroll));
@@ -436,27 +436,27 @@ static gboolean scroll_to_bottom(gpointer data) {
   return FALSE;
 }
 
-/* ─────────────────────────────────────────────────────── */
-/*               ADD MESSAGE BUBBLE TO CHAT                */
-/* ─────────────────────────────────────────────────────── */
-/*
+* ─────────────────────────────────────────────────────── */
+*               ADD MESSAGE BUBBLE TO CHAT                */
+* ─────────────────────────────────────────────────────── */
+*
  * Dynamically creates a styled message bubble widget (sent/received)
  * and appends it to the chat container.
  */
 static gboolean add_message_bubble(gpointer data) {
   Message *m = (Message *)data;
 
-  /* Outer alignment */
+  * Outer alignment */
   GtkWidget *align = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
 
-  /* Bubble frame */
+  * Bubble frame */
   GtkWidget *bubble = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
   gtk_widget_set_name(bubble, m->is_sent ? "msg-sent" : "msg-received");
   gtk_widget_set_halign(bubble, m->is_sent ? GTK_ALIGN_END : GTK_ALIGN_START);
   gtk_widget_set_hexpand(bubble, FALSE);
   gtk_widget_set_size_request(bubble, -1, -1);
 
-  /* Sender label */
+  * Sender label */
   char sender_text[120];
   if (m->is_sent)
     snprintf(sender_text, sizeof(sender_text), "You · %s", m->from_dept);
@@ -469,7 +469,7 @@ static gboolean add_message_bubble(gpointer data) {
   gtk_label_set_xalign(GTK_LABEL(sender_lbl), 0.0);
   gtk_box_pack_start(GTK_BOX(bubble), sender_lbl, FALSE, FALSE, 0);
 
-  /* Content */
+  * Content */
   GtkWidget *content_lbl = gtk_label_new(m->content);
   gtk_widget_set_name(content_lbl, "msg-content");
   gtk_label_set_xalign(GTK_LABEL(content_lbl), 0.0);
@@ -478,7 +478,7 @@ static gboolean add_message_bubble(gpointer data) {
   gtk_label_set_max_width_chars(GTK_LABEL(content_lbl), 50);
   gtk_box_pack_start(GTK_BOX(bubble), content_lbl, FALSE, FALSE, 0);
 
-  /* Timestamp */
+  * Timestamp */
   char time_str[30];
   struct tm *tm_info = localtime(&m->timestamp);
   strftime(time_str, sizeof(time_str), "%H:%M", tm_info);
@@ -492,7 +492,7 @@ static gboolean add_message_bubble(gpointer data) {
   gtk_label_set_xalign(GTK_LABEL(time_lbl), 1.0);
   gtk_box_pack_start(GTK_BOX(bubble), time_lbl, FALSE, FALSE, 0);
 
-  /* Pack bubble with alignment */
+  * Pack bubble with alignment */
   if (m->is_sent) {
     gtk_box_pack_end(GTK_BOX(align), bubble, FALSE, FALSE, 0);
   } else {
@@ -502,16 +502,16 @@ static gboolean add_message_bubble(gpointer data) {
   gtk_box_pack_start(GTK_BOX(chat_box), align, FALSE, FALSE, 4);
   gtk_widget_show_all(align);
 
-  /* Scroll after layout */
+  * Scroll after layout */
   g_timeout_add(50, scroll_to_bottom, NULL);
 
   free(m);
   return FALSE;
 }
 
-/* ─────────────────────────────────────────────────────── */
-/*             ADD BROADCAST NOTIFICATION                  */
-/* ─────────────────────────────────────────────────────── */
+* ─────────────────────────────────────────────────────── */
+*             ADD BROADCAST NOTIFICATION                  */
+* ─────────────────────────────────────────────────────── */
 static gboolean show_broadcast(gpointer data) {
   char *text = (char *)data;
   gtk_label_set_text(GTK_LABEL(broadcast_label), text);
@@ -520,9 +520,9 @@ static gboolean show_broadcast(gpointer data) {
   return FALSE;
 }
 
-/* ─────────────────────────────────────────────────────── */
-/*              NETWORK: TCP RECEIVER THREAD               */
-/* ─────────────────────────────────────────────────────── */
+* ─────────────────────────────────────────────────────── */
+*              NETWORK: TCP RECEIVER THREAD               */
+* ─────────────────────────────────────────────────────── */
 static void *tcp_receiver(void *arg) {
   char buffer[BUFFER_SIZE];
   while (running) {
@@ -546,7 +546,7 @@ static void *tcp_receiver(void *arg) {
 
       if (source_campus && source_dept && target_campus && target_dept &&
           content) {
-        /* Store in history */
+        * Store in history */
         pthread_mutex_lock(&msg_mutex);
         if (msg_count < MAX_MESSAGES) {
           strncpy(messages[msg_count].from_campus, source_campus, 49);
@@ -560,7 +560,7 @@ static void *tcp_receiver(void *arg) {
         }
         pthread_mutex_unlock(&msg_mutex);
 
-        /* Create bubble on GUI thread */
+        * Create bubble on GUI thread */
         Message *m = malloc(sizeof(Message));
         strncpy(m->from_campus, source_campus, 49);
         strncpy(m->from_dept, source_dept, 49);
@@ -572,7 +572,7 @@ static void *tcp_receiver(void *arg) {
         g_idle_add(add_message_bubble, m);
       }
     } else if (strncmp(buffer, "ERROR:", 6) == 0) {
-      /* Show error as a received system message */
+      * Show error as a received system message */
       Message *m = calloc(1, sizeof(Message));
       strncpy(m->from_campus, "⚠ System", 49);
       strncpy(m->from_dept, "Error", 49);
@@ -587,9 +587,9 @@ static void *tcp_receiver(void *arg) {
   return NULL;
 }
 
-/* ─────────────────────────────────────────────────────── */
-/*             NETWORK: UDP HEARTBEAT SENDER               */
-/* ─────────────────────────────────────────────────────── */
+* ─────────────────────────────────────────────────────── */
+*             NETWORK: UDP HEARTBEAT SENDER               */
+* ─────────────────────────────────────────────────────── */
 static void *udp_heartbeat_sender(void *arg) {
   struct sockaddr_in server_addr;
   char heartbeat_msg[BUFFER_SIZE];
@@ -606,9 +606,9 @@ static void *udp_heartbeat_sender(void *arg) {
   return NULL;
 }
 
-/* ─────────────────────────────────────────────────────── */
-/*            NETWORK: UDP BROADCAST RECEIVER              */
-/* ─────────────────────────────────────────────────────── */
+* ─────────────────────────────────────────────────────── */
+*            NETWORK: UDP BROADCAST RECEIVER              */
+* ─────────────────────────────────────────────────────── */
 static void *udp_broadcast_receiver(void *arg) {
   char buffer[BUFFER_SIZE];
   struct sockaddr_in sender_addr;
@@ -628,10 +628,10 @@ static void *udp_broadcast_receiver(void *arg) {
   return NULL;
 }
 
-/* ─────────────────────────────────────────────────────── */
-/*               GUI: SEND MESSAGE CALLBACK                */
-/* ─────────────────────────────────────────────────────── */
-/*
+* ─────────────────────────────────────────────────────── */
+*               GUI: SEND MESSAGE CALLBACK                */
+* ─────────────────────────────────────────────────────── */
+*
  * Callback for the send button; extracts UI input,
  * formats the protocol message, and sends it via TCP.
  */
@@ -651,13 +651,13 @@ static void on_send_clicked(GtkWidget *widget, gpointer data) {
   const char *src_dept = departments[src_idx];
   const char *tgt_dept = departments[tgt_idx];
 
-  /* Send over TCP */
+  * Send over TCP */
   char full_msg[BUFFER_SIZE];
   snprintf(full_msg, BUFFER_SIZE, "MSG:%s:%s:%s:%s:%s", campus_name, src_dept,
            target, tgt_dept, msg_text);
   send(tcp_socket_fd, full_msg, strlen(full_msg), 0);
 
-  /* Store locally & display */
+  * Store locally & display */
   pthread_mutex_lock(&msg_mutex);
   if (msg_count < MAX_MESSAGES) {
     strncpy(messages[msg_count].from_campus, campus_name, 49);
@@ -684,14 +684,14 @@ static void on_send_clicked(GtkWidget *widget, gpointer data) {
   gtk_entry_set_text(GTK_ENTRY(msg_entry), "");
 }
 
-/* Enter key sends message */
+* Enter key sends message */
 static void on_msg_entry_activate(GtkWidget *widget, gpointer data) {
   on_send_clicked(NULL, NULL);
 }
 
-/* ─────────────────────────────────────────────────────── */
-/*                 GUI: LOGIN CALLBACK                     */
-/* ─────────────────────────────────────────────────────── */
+* ─────────────────────────────────────────────────────── */
+*                 GUI: LOGIN CALLBACK                     */
+* ─────────────────────────────────────────────────────── */
 static void on_login_clicked(GtkWidget *widget, gpointer data) {
   const char *selected =
       gtk_combo_box_text_get_active_text(GTK_COMBO_BOX_TEXT(campus_combo));
@@ -706,12 +706,12 @@ static void on_login_clicked(GtkWidget *widget, gpointer data) {
   strncpy(campus_name, selected, 49);
   strncpy(campus_password, pwd, 49);
 
-  /* Show spinner */
+  * Show spinner */
   gtk_spinner_start(GTK_SPINNER(login_spinner));
   gtk_label_set_text(GTK_LABEL(login_status_label), "");
   gtk_widget_set_sensitive(login_btn, FALSE);
 
-  /* TCP connect */
+  * TCP connect */
   struct sockaddr_in server_addr;
   tcp_socket_fd = socket(AF_INET, SOCK_STREAM, 0);
   if (tcp_socket_fd < 0) {
@@ -744,7 +744,7 @@ static void on_login_clicked(GtkWidget *widget, gpointer data) {
     return;
   }
 
-  /* Authenticate */
+  * Authenticate */
   char auth_msg[BUFFER_SIZE];
   snprintf(auth_msg, BUFFER_SIZE, "AUTH:%s:%s", campus_name, campus_password);
   send(tcp_socket_fd, auth_msg, strlen(auth_msg), 0);
@@ -772,7 +772,7 @@ static void on_login_clicked(GtkWidget *widget, gpointer data) {
     return;
   }
 
-  /* UDP socket */
+  * UDP socket */
   udp_socket_fd = socket(AF_INET, SOCK_DGRAM, 0);
   struct sockaddr_in udp_addr;
   memset(&udp_addr, 0, sizeof(udp_addr));
@@ -781,18 +781,18 @@ static void on_login_clicked(GtkWidget *widget, gpointer data) {
   udp_addr.sin_port = 0;
   bind(udp_socket_fd, (struct sockaddr *)&udp_addr, sizeof(udp_addr));
 
-  /* Success! */
+  * Success! */
   authenticated = 1;
   running = 1;
 
-  /* Update header */
+  * Update header */
   char hdr[120];
   snprintf(hdr, sizeof(hdr), "🏫  %s Campus", campus_name);
   gtk_label_set_text(GTK_LABEL(header_label), hdr);
   gtk_label_set_text(GTK_LABEL(status_label),
                      "● Online – Connected to Central Server");
 
-  /* Start network threads */
+  * Start network threads */
   pthread_t t1, t2, t3;
   pthread_create(&t1, NULL, tcp_receiver, NULL);
   pthread_create(&t2, NULL, udp_heartbeat_sender, NULL);
@@ -803,30 +803,30 @@ static void on_login_clicked(GtkWidget *widget, gpointer data) {
 
   gtk_spinner_stop(GTK_SPINNER(login_spinner));
 
-  /* Switch to chat page */
+  * Switch to chat page */
   gtk_stack_set_visible_child(GTK_STACK(login_stack), chat_page);
 }
 
-/* ─────────────────────────────────────────────────────── */
-/*                GUI: BUILD LOGIN PAGE                    */
-/* ─────────────────────────────────────────────────────── */
+* ─────────────────────────────────────────────────────── */
+*                GUI: BUILD LOGIN PAGE                    */
+* ─────────────────────────────────────────────────────── */
 static GtkWidget *build_login_page(void) {
   GtkWidget *page = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_set_name(page, "login-page");
   gtk_widget_set_vexpand(page, TRUE);
   gtk_widget_set_hexpand(page, TRUE);
 
-  /* Center container */
+  * Center container */
   GtkWidget *center = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_set_halign(center, GTK_ALIGN_CENTER);
   gtk_widget_set_valign(center, GTK_ALIGN_CENTER);
 
-  /* Card */
+  * Card */
   GtkWidget *card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
   gtk_widget_set_name(card, "login-card");
   gtk_widget_set_size_request(card, 420, -1);
 
-  /* Logo circle */
+  * Logo circle */
   GtkWidget *logo_frame = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_set_halign(logo_frame, GTK_ALIGN_CENTER);
   GtkWidget *logo_circle = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
@@ -839,7 +839,7 @@ static GtkWidget *build_login_page(void) {
   gtk_box_pack_start(GTK_BOX(logo_frame), logo_circle, FALSE, FALSE, 0);
   gtk_box_pack_start(GTK_BOX(card), logo_frame, FALSE, FALSE, 8);
 
-  /* Title */
+  * Title */
   GtkWidget *title = gtk_label_new("Campus Connect");
   gtk_widget_set_name(title, "login-title");
   gtk_box_pack_start(GTK_BOX(card), title, FALSE, FALSE, 0);
@@ -848,7 +848,7 @@ static GtkWidget *build_login_page(void) {
   gtk_widget_set_name(subtitle, "login-subtitle");
   gtk_box_pack_start(GTK_BOX(card), subtitle, FALSE, FALSE, 0);
 
-  /* Campus selector */
+  * Campus selector */
   GtkWidget *campus_lbl = gtk_label_new("CAMPUS");
   gtk_widget_set_name(campus_lbl, "field-label");
   gtk_label_set_xalign(GTK_LABEL(campus_lbl), 0.0);
@@ -863,7 +863,7 @@ static GtkWidget *build_login_page(void) {
   gtk_combo_box_set_active(GTK_COMBO_BOX(campus_combo), 0);
   gtk_box_pack_start(GTK_BOX(card), campus_combo, FALSE, FALSE, 4);
 
-  /* Password */
+  * Password */
   GtkWidget *pwd_lbl = gtk_label_new("PASSWORD");
   gtk_widget_set_name(pwd_lbl, "field-label");
   gtk_label_set_xalign(GTK_LABEL(pwd_lbl), 0.0);
@@ -876,7 +876,7 @@ static GtkWidget *build_login_page(void) {
   gtk_entry_set_invisible_char(GTK_ENTRY(password_entry), 0x2022);
   gtk_box_pack_start(GTK_BOX(card), password_entry, FALSE, FALSE, 4);
 
-  /* Login button */
+  * Login button */
   login_btn = gtk_button_new_with_label("⚡  Connect");
   gtk_widget_set_name(login_btn, "login-btn");
   gtk_widget_set_margin_top(login_btn, 16);
@@ -885,12 +885,12 @@ static GtkWidget *build_login_page(void) {
                    NULL);
   gtk_box_pack_start(GTK_BOX(card), login_btn, FALSE, FALSE, 0);
 
-  /* Spinner */
+  * Spinner */
   login_spinner = gtk_spinner_new();
   gtk_widget_set_halign(login_spinner, GTK_ALIGN_CENTER);
   gtk_box_pack_start(GTK_BOX(card), login_spinner, FALSE, FALSE, 4);
 
-  /* Status label */
+  * Status label */
   login_status_label = gtk_label_new("");
   gtk_widget_set_name(login_status_label, "login-status");
   gtk_box_pack_start(GTK_BOX(card), login_status_label, FALSE, FALSE, 0);
@@ -901,9 +901,9 @@ static GtkWidget *build_login_page(void) {
   return page;
 }
 
-/* ─────────────────────────────────────────────────────── */
-/*               GUI: BUILD SIDEBAR                        */
-/* ─────────────────────────────────────────────────────── */
+* ─────────────────────────────────────────────────────── */
+*               GUI: BUILD SIDEBAR                        */
+* ─────────────────────────────────────────────────────── */
 static GtkWidget *build_sidebar(void) {
   GtkWidget *sidebar = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_set_name(sidebar, "sidebar");
@@ -913,7 +913,7 @@ static GtkWidget *build_sidebar(void) {
   gtk_label_set_xalign(GTK_LABEL(title), 0.0);
   gtk_box_pack_start(GTK_BOX(sidebar), title, FALSE, FALSE, 0);
 
-  /* Separator */
+  * Separator */
   GtkWidget *sep = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
   gtk_widget_set_name(sep, "sep-line");
   gtk_box_pack_start(GTK_BOX(sidebar), sep, FALSE, FALSE, 8);
@@ -925,11 +925,11 @@ static GtkWidget *build_sidebar(void) {
     GtkWidget *item = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
     gtk_widget_set_name(item, "sidebar-campus-item");
 
-    /* Icon */
+    * Icon */
     GtkWidget *icon = gtk_label_new(campus_icons[i]);
     gtk_box_pack_start(GTK_BOX(item), icon, FALSE, FALSE, 0);
 
-    /* Name + status */
+    * Name + status */
     GtkWidget *info = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
     GtkWidget *name = gtk_label_new(campus_list[i]);
     gtk_widget_set_name(name, "sidebar-campus-name");
@@ -945,11 +945,11 @@ static GtkWidget *build_sidebar(void) {
     gtk_box_pack_start(GTK_BOX(sidebar), item, FALSE, FALSE, 0);
   }
 
-  /* Spacer */
+  * Spacer */
   GtkWidget *spacer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
   gtk_box_pack_start(GTK_BOX(sidebar), spacer, TRUE, TRUE, 0);
 
-  /* Version */
+  * Version */
   GtkWidget *ver = gtk_label_new("v2.0 · CN Lab Project");
   gtk_widget_set_name(ver, "welcome-msg");
   gtk_widget_set_margin_bottom(ver, 8);
@@ -958,21 +958,21 @@ static GtkWidget *build_sidebar(void) {
   return sidebar;
 }
 
-/* ─────────────────────────────────────────────────────── */
-/*                GUI: BUILD CHAT PAGE                     */
-/* ─────────────────────────────────────────────────────── */
+* ─────────────────────────────────────────────────────── */
+*                GUI: BUILD CHAT PAGE                     */
+* ─────────────────────────────────────────────────────── */
 static GtkWidget *build_chat_page(void) {
   GtkWidget *page = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
 
-  /* ── Sidebar ── */
+  * ── Sidebar ── */
   GtkWidget *sidebar = build_sidebar();
   gtk_box_pack_start(GTK_BOX(page), sidebar, FALSE, FALSE, 0);
 
-  /* ── Main chat area ── */
+  * ── Main chat area ── */
   GtkWidget *main_area = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_set_hexpand(main_area, TRUE);
 
-  /* Header */
+  * Header */
   GtkWidget *header = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
   gtk_widget_set_name(header, "chat-header");
 
@@ -988,7 +988,7 @@ static GtkWidget *build_chat_page(void) {
 
   gtk_box_pack_start(GTK_BOX(main_area), header, FALSE, FALSE, 0);
 
-  /* Broadcast banner (hidden initially) */
+  * Broadcast banner (hidden initially) */
   GtkWidget *broadcast_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
   gtk_widget_set_name(broadcast_box, "broadcast-banner");
   GtkWidget *bc_icon = gtk_label_new("📢");
@@ -1000,21 +1000,21 @@ static GtkWidget *build_chat_page(void) {
   gtk_box_pack_start(GTK_BOX(main_area), broadcast_box, FALSE, FALSE, 0);
   gtk_widget_set_no_show_all(broadcast_box, TRUE);
 
-  /* Chat scroll area */
+  * Chat scroll area */
   chat_scroll = gtk_scrolled_window_new(NULL, NULL);
   gtk_widget_set_name(chat_scroll, "chat-scroll");
   gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(chat_scroll),
                                  GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
   gtk_widget_set_vexpand(chat_scroll, TRUE);
 
-  /* Viewport transparency */
+  * Viewport transparency */
   GtkWidget *viewport = gtk_viewport_new(NULL, NULL);
   gtk_widget_set_name(viewport, "chat-viewport");
 
   chat_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_set_name(chat_box, "chat-box");
 
-  /* Welcome message */
+  * Welcome message */
   GtkWidget *welcome =
       gtk_label_new("🔒  Messages are end-to-end encrypted\nStart a "
                     "conversation by selecting a target campus below");
@@ -1028,15 +1028,15 @@ static GtkWidget *build_chat_page(void) {
   gtk_container_add(GTK_CONTAINER(chat_scroll), viewport);
   gtk_box_pack_start(GTK_BOX(main_area), chat_scroll, TRUE, TRUE, 0);
 
-  /* ── Compose bar ── */
+  * ── Compose bar ── */
   GtkWidget *compose = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
   gtk_widget_set_name(compose, "compose-bar");
 
-  /* Selector row */
+  * Selector row */
   GtkWidget *selectors = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
   gtk_widget_set_name(selectors, "compose-selectors");
 
-  /* Target campus */
+  * Target campus */
   GtkWidget *tc_lbl = gtk_label_new("TO CAMPUS");
   gtk_box_pack_start(GTK_BOX(selectors), tc_lbl, FALSE, FALSE, 0);
   target_campus_combo = gtk_combo_box_text_new();
@@ -1048,7 +1048,7 @@ static GtkWidget *build_chat_page(void) {
   gtk_combo_box_set_active(GTK_COMBO_BOX(target_campus_combo), 0);
   gtk_box_pack_start(GTK_BOX(selectors), target_campus_combo, FALSE, FALSE, 0);
 
-  /* Source dept */
+  * Source dept */
   GtkWidget *sd_lbl = gtk_label_new("FROM DEPT");
   gtk_box_pack_start(GTK_BOX(selectors), sd_lbl, FALSE, FALSE, 4);
   source_dept_combo = gtk_combo_box_text_new();
@@ -1058,7 +1058,7 @@ static GtkWidget *build_chat_page(void) {
   gtk_combo_box_set_active(GTK_COMBO_BOX(source_dept_combo), 0);
   gtk_box_pack_start(GTK_BOX(selectors), source_dept_combo, FALSE, FALSE, 0);
 
-  /* Target dept */
+  * Target dept */
   GtkWidget *td_lbl = gtk_label_new("TO DEPT");
   gtk_box_pack_start(GTK_BOX(selectors), td_lbl, FALSE, FALSE, 4);
   target_dept_combo = gtk_combo_box_text_new();
@@ -1070,7 +1070,7 @@ static GtkWidget *build_chat_page(void) {
 
   gtk_box_pack_start(GTK_BOX(compose), selectors, FALSE, FALSE, 0);
 
-  /* Message input row */
+  * Message input row */
   GtkWidget *input_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
 
   msg_entry = gtk_entry_new();
@@ -1094,9 +1094,9 @@ static GtkWidget *build_chat_page(void) {
   return page;
 }
 
-/* ─────────────────────────────────────────────────────── */
-/*                   WINDOW CLOSE HANDLER                  */
-/* ─────────────────────────────────────────────────────── */
+* ─────────────────────────────────────────────────────── */
+*                   WINDOW CLOSE HANDLER                  */
+* ─────────────────────────────────────────────────────── */
 static void on_window_destroy(GtkWidget *widget, gpointer data) {
   running = 0;
   if (tcp_socket_fd >= 0)
@@ -1106,13 +1106,13 @@ static void on_window_destroy(GtkWidget *widget, gpointer data) {
   gtk_main_quit();
 }
 
-/* ─────────────────────────────────────────────────────── */
-/*                          MAIN                           */
-/* ─────────────────────────────────────────────────────── */
+* ─────────────────────────────────────────────────────── */
+*                          MAIN                           */
+* ─────────────────────────────────────────────────────── */
 int main(int argc, char *argv[]) {
   gtk_init(&argc, &argv);
 
-  /* ── Apply CSS ── */
+  * ── Apply CSS ── */
   GtkCssProvider *css = gtk_css_provider_new();
   gtk_css_provider_load_from_data(css, css_data, -1, NULL);
   gtk_style_context_add_provider_for_screen(
@@ -1120,7 +1120,7 @@ int main(int argc, char *argv[]) {
       GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
   g_object_unref(css);
 
-  /* ── Main window ── */
+  * ── Main window ── */
   main_window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
   gtk_window_set_title(GTK_WINDOW(main_window),
                        "Campus Connect – Inter-Campus Messaging");
@@ -1128,7 +1128,7 @@ int main(int argc, char *argv[]) {
   gtk_window_set_position(GTK_WINDOW(main_window), GTK_WIN_POS_CENTER);
   g_signal_connect(main_window, "destroy", G_CALLBACK(on_window_destroy), NULL);
 
-  /* ── Stack for login / chat views ── */
+  * ── Stack for login / chat views ── */
   login_stack = gtk_stack_new();
   gtk_stack_set_transition_type(GTK_STACK(login_stack),
                                 GTK_STACK_TRANSITION_TYPE_CROSSFADE);
