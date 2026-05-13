@@ -71,6 +71,7 @@ int find_client_by_name(char *campus_name) {
   return -1;
 }
 
+ /* Server-side event logging */ 
 void log_message(char *message) {
   time_t now = time(NULL);
   char *time_str = ctime(&now);
