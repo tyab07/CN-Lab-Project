@@ -155,6 +155,7 @@ void clear_input_buffer() {
     ;
 }
 
+ /* Dispatch message via TCP */ 
 void send_message() {
   char target_campus[50];
   char source_dept[50];
