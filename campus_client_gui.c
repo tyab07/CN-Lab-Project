@@ -525,6 +525,7 @@ static gboolean show_broadcast(gpointer data) {
 * ─────────────────────────────────────────────────────── */
 *              NETWORK: TCP RECEIVER THREAD               */
 * ─────────────────────────────────────────────────────── */
+ /* Thread: Async TCP message receiver */ 
 static void *tcp_receiver(void *arg) {
   char buffer[BUFFER_SIZE];
   while (running) {
