@@ -26,3 +26,6 @@ CN Lab Project Team
 
 ### 📶 Network Overview
 Uses TCP for reliable messaging and UDP for discovery.
+
+## 📜 License
+MIT License
