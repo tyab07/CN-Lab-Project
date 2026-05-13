@@ -21,6 +21,7 @@
 #define MAX_CAMPUS_NAME 50
 
 * Structure to track connected campus clients and their session state */
+ /* Track client sessions */ 
 typedef struct {
   int socket;
   char campus_name[MAX_CAMPUS_NAME];
@@ -29,6 +30,7 @@ typedef struct {
   int active;
 } Client;
 
+ /* Track client sessions */ 
 typedef struct {
   char campus[MAX_CAMPUS_NAME];
   char password[MAX_CAMPUS_NAME];
