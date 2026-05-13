@@ -1,4 +1,4 @@
-/*
+*
  * ============================================================
  *  CENTRAL SERVER - CAMPUS INTER-NETWORKING
  *  Handles TCP departmental messaging and UDP heartbeats.
@@ -20,7 +20,7 @@
 #define BUFFER_SIZE 1024
 #define MAX_CAMPUS_NAME 50
 
-/* Structure to track connected campus clients and their session state */
+* Structure to track connected campus clients and their session state */
 typedef struct {
   int socket;
   char campus_name[MAX_CAMPUS_NAME];
@@ -53,7 +53,7 @@ void init_clients() {
   }
 }
 
-/* Verifies campus credentials against the server's local whitelist */
+* Verifies campus credentials against the server's local whitelist */
 int authenticate_client(char *campus, char *password) {
   for (int i = 0; i < num_credentials; i++)
     if (strcmp(valid_credentials[i].campus, campus) == 0 &&
