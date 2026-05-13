@@ -95,6 +95,7 @@ void *tcp_receiver(void *arg) {
 
 * Periodically sends a UDP heartbeat to the server to announce campus presence
  */
+ /* Protocol: Periodic heartbeat signaling */ 
 void *udp_heartbeat_sender(void *arg) {
   struct sockaddr_in server_addr;
   char heartbeat_msg[BUFFER_SIZE];
