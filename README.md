@@ -28,4 +28,4 @@ CN Lab Project Team
 Uses TCP for reliable messaging and UDP for discovery.
 
 ## 📜 License
-MIT License
+Open Source - MIT License
