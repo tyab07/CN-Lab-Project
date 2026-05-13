@@ -177,6 +177,7 @@ void *handle_client(void *arg) {
   return NULL;
 }
 
+ /* Handle UDP heartbeats */ 
 void *udp_handler(void *arg) {
   char buffer[BUFFER_SIZE];
   struct sockaddr_in client_addr;
