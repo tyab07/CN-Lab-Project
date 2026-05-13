@@ -23,3 +23,6 @@ gcc campus_client_gui.c -o campus_client_gui $(pkg-config --cflags --libs gtk+-3
 
 ## 🏫 📝 Author
 CN Lab Project Team
+
+## 📶 Network Overview
+Uses TCP for reliable messaging and UDP for discovery.
