@@ -1,4 +1,4 @@
-/*
+*
  * ============================================================
  *  TERMINAL CLIENT - CAMPUS INTER-NETWORKING
  *  CLI-based client for messaging across campus departments.
@@ -92,7 +92,7 @@ void *tcp_receiver(void *arg) {
   return NULL;
 }
 
-/* Periodically sends a UDP heartbeat to the server to announce campus presence
+* Periodically sends a UDP heartbeat to the server to announce campus presence
  */
 void *udp_heartbeat_sender(void *arg) {
   struct sockaddr_in server_addr;
